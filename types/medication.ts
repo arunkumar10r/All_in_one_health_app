@@ -13,6 +13,7 @@ export interface Medication {
   createdAt: string; // ISO date string
   updatedAt: string; // ISO date string
   aiInsight?: string; // Cached AI insight for composition
+  subProfileId?: string; // Which family member this belongs to
 }
 
 export interface MedicationFormData {

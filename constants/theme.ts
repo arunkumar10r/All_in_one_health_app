@@ -9,6 +9,14 @@ export const Colors = {
   coralRed: '#E85D4A',
   coralRedLight: '#FFE8E6',
 
+  // New: Emergency Red & Sunshine Yellow
+  emergencyRed: '#D32F2F',
+  emergencyRedLight: '#FFEBEE',
+  emergencyRedDark: '#B71C1C',
+  sunshineYellow: '#F9A825',
+  sunshineYellowLight: '#FFF8E1',
+  sunshineYellowDark: '#F57F17',
+
   // Neutrals
   background: '#F0F4F8',
   surface: '#FFFFFF',
@@ -23,8 +31,9 @@ export const Colors = {
 
   // Status
   expired: '#E85D4A',
-  expiringSoon: '#F5A623',
+  expiringSoon: '#F9A825',
   safe: '#52B788',
+  critical: '#D32F2F',
 
   // Divider
   divider: '#EEF2F7',
