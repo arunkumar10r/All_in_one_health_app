@@ -19,17 +19,17 @@ const tabStyles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
     borderRadius: 12,
-    minWidth: 64,
+    minWidth: 56,
   },
   tabItemActive: {
     backgroundColor: `${Colors.cadetBlue}18`,
   },
   tabEmoji: {
-    fontSize: 22,
+    fontSize: 20,
     marginBottom: 2,
   },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 10,
     color: Colors.textTertiary,
     fontWeight: Typography.weights.medium,
   },
@@ -69,12 +69,22 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="locker"
+        options={{
+          title: 'Rx Locker',
+          tabBarIcon: ({ focused }) => <TabIcon emoji="📋" label="Rx Locker" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
         name="insights"
         options={{
           title: 'Insights',
           tabBarIcon: ({ focused }) => <TabIcon emoji="🧪" label="Insights" focused={focused} />,
         }}
       />
+      {/* Hidden tabs - still navigable but not shown in tab bar */}
+      <Tabs.Screen name="dashboard" options={{ href: null }} />
+      <Tabs.Screen name="reminders" options={{ href: null }} />
     </Tabs>
   );
 }

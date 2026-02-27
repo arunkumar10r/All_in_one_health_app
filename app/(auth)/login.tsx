@@ -11,21 +11,30 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@fastshot/auth';
 import { Colors, Typography, Spacing, Radii } from '@/constants/theme';
+import { useGuestMode } from '@/context/GuestContext';
 import * as Haptics from 'expo-haptics';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { error: routeError } = useLocalSearchParams<{ error?: string }>();
   const { signInWithEmail, isLoading, error } = useAuth();
+  const { enterGuestMode } = useGuestMode();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const passwordRef = useRef<TextInput>(null);
+
+  const handleContinueAsGuest = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await enterGuestMode();
+    router.replace('/(tabs)/vault');
+  };
 
   const handlePasswordLogin = async () => {
     if (!email.trim()) {
@@ -129,6 +138,25 @@ export default function LoginScreen() {
               </Text>
             </TouchableOpacity>
           </Link>
+
+          {/* Divider */}
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Guest Access */}
+          <TouchableOpacity
+            style={styles.guestBtn}
+            onPress={handleContinueAsGuest}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.guestBtnText}>👤 Continue as Guest</Text>
+          </TouchableOpacity>
+          <Text style={styles.guestNote}>
+            Local storage only — your data stays on this device
+          </Text>
         </View>
 
         <Text style={styles.legalText}>
@@ -245,6 +273,42 @@ const styles = StyleSheet.create({
   linkTextBold: {
     color: Colors.cadetBlue,
     fontWeight: Typography.weights.semiBold,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: Spacing.md,
+    gap: Spacing.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: Colors.cardBorder,
+  },
+  dividerText: {
+    fontSize: Typography.sizes.sm,
+    color: Colors.textTertiary,
+    fontWeight: Typography.weights.medium,
+  },
+  guestBtn: {
+    borderWidth: 1.5,
+    borderColor: Colors.cardBorder,
+    borderRadius: Radii.md,
+    paddingVertical: 14,
+    alignItems: 'center',
+    backgroundColor: Colors.background,
+  },
+  guestBtnText: {
+    fontSize: Typography.sizes.base,
+    fontWeight: Typography.weights.semiBold,
+    color: Colors.textSecondary,
+  },
+  guestNote: {
+    fontSize: 11,
+    color: Colors.textTertiary,
+    textAlign: 'center',
+    marginTop: Spacing.sm,
+    lineHeight: 16,
   },
   legalText: {
     fontSize: 11,

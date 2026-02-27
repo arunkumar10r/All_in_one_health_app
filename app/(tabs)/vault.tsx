@@ -15,6 +15,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Colors, Typography, Spacing, Radii, Shadows } from '@/constants/theme';
 import { useMedications } from '@/hooks/useMedications';
 import { Medication, getExpiryStatus, formatExpiryDate, daysUntilExpiry } from '@/types/medication';
+import { useAuth } from '@fastshot/auth';
 
 type GroupedMeds = {
   current: Medication[];
@@ -94,6 +95,7 @@ export default function VaultScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { medications, isLoading, reload } = useMedications();
+  const { isAuthenticated } = useAuth();
   const [search, setSearch] = useState('');
 
   useFocusEffect(
@@ -152,6 +154,22 @@ export default function VaultScreen() {
             <Text style={styles.statLabel}>Expired</Text>
           </View>
         </View>
+      )}
+
+      {/* Guest mode backup banner */}
+      {!isAuthenticated && (
+        <TouchableOpacity
+          style={styles.backupBanner}
+          onPress={() => router.push('/(auth)/login')}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.backupIcon}>☁️</Text>
+          <View style={styles.backupContent}>
+            <Text style={styles.backupTitle}>Back up your data</Text>
+            <Text style={styles.backupSub}>Create an account to sync to the cloud</Text>
+          </View>
+          <Text style={styles.backupArrow}>→</Text>
+        </TouchableOpacity>
       )}
 
       {/* Search */}
@@ -283,6 +301,35 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: Typography.weights.bold,
     color: Colors.cadetBlue,
+  },
+  backupBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.sunshineYellowLight,
+    borderRadius: Radii.lg,
+    marginHorizontal: Spacing.base,
+    marginTop: Spacing.md,
+    padding: Spacing.md,
+    gap: Spacing.md,
+    borderWidth: 1,
+    borderColor: `${Colors.sunshineYellow}50`,
+  },
+  backupIcon: { fontSize: 22 },
+  backupContent: { flex: 1 },
+  backupTitle: {
+    fontSize: 14,
+    fontWeight: Typography.weights.bold,
+    color: Colors.sunshineYellowDark,
+  },
+  backupSub: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    marginTop: 1,
+  },
+  backupArrow: {
+    fontSize: 18,
+    color: Colors.sunshineYellowDark,
+    fontWeight: Typography.weights.bold,
   },
   statsRow: {
     flexDirection: 'row',
