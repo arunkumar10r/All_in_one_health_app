@@ -17,21 +17,15 @@ import { useAuth } from '@fastshot/auth';
 import { Colors, Typography, Spacing, Radii } from '@/constants/theme';
 import * as Haptics from 'expo-haptics';
 
-type AuthMode = 'password' | 'otp';
-
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { error: routeError } = useLocalSearchParams<{ error?: string }>();
   const { signInWithEmail, isLoading, error } = useAuth();
 
-  const [authMode, setAuthMode] = useState<AuthMode>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
 
   const passwordRef = useRef<TextInput>(null);
-  const otpRef = useRef<TextInput>(null);
 
   const handlePasswordLogin = async () => {
     if (!email.trim()) {
@@ -44,50 +38,6 @@ export default function LoginScreen() {
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await signInWithEmail(email.trim().toLowerCase(), password);
-  };
-
-  const handleSendOtp = async () => {
-    if (!email.trim()) {
-      Alert.alert('Missing Info', 'Please enter your email address.');
-      return;
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    try {
-      const { supabase } = await import('@/lib/supabase');
-      const { error: otpError } = await supabase.auth.signInWithOtp({
-        email: email.trim().toLowerCase(),
-        options: { shouldCreateUser: false },
-      });
-      if (otpError) {
-        Alert.alert('Error', otpError.message);
-      } else {
-        setOtpSent(true);
-        Alert.alert('Code Sent', `Check ${email} for your one-time sign-in code.`);
-      }
-    } catch {
-      Alert.alert('Error', 'Failed to send code. Please try again.');
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (!otpCode.trim()) {
-      Alert.alert('Missing Info', 'Please enter the 6-digit code from your email.');
-      return;
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    try {
-      const { supabase } = await import('@/lib/supabase');
-      const { error: verifyError } = await supabase.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: otpCode.trim(),
-        type: 'email',
-      });
-      if (verifyError) {
-        Alert.alert('Invalid Code', verifyError.message);
-      }
-    } catch {
-      Alert.alert('Error', 'Failed to verify code. Please try again.');
-    }
   };
 
   return (
@@ -116,26 +66,6 @@ export default function LoginScreen() {
           <Text style={styles.cardTitle}>Welcome back</Text>
           <Text style={styles.cardSubtitle}>Sign in to access your medication vault</Text>
 
-          {/* Mode Toggle */}
-          <View style={styles.modeToggle}>
-            <TouchableOpacity
-              style={[styles.modeBtn, authMode === 'password' && styles.modeBtnActive]}
-              onPress={() => setAuthMode('password')}
-            >
-              <Text style={[styles.modeBtnText, authMode === 'password' && styles.modeBtnTextActive]}>
-                Password
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.modeBtn, authMode === 'otp' && styles.modeBtnActive]}
-              onPress={() => setAuthMode('otp')}
-            >
-              <Text style={[styles.modeBtnText, authMode === 'otp' && styles.modeBtnTextActive]}>
-                Magic Link
-              </Text>
-            </TouchableOpacity>
-          </View>
-
           {/* Email Field */}
           <View style={styles.fieldGroup}>
             <Text style={styles.fieldLabel}>Email</Text>
@@ -148,136 +78,57 @@ export default function LoginScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
               autoComplete="email"
-              returnKeyType={authMode === 'password' ? 'next' : 'done'}
-              onSubmitEditing={() => {
-                if (authMode === 'password') passwordRef.current?.focus();
-                else handleSendOtp();
-              }}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
           </View>
 
-          {authMode === 'password' ? (
-            <>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Password</Text>
-                <TextInput
-                  ref={passwordRef}
-                  style={styles.input}
-                  placeholder="Enter your password"
-                  placeholderTextColor={Colors.textTertiary}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoComplete="password"
-                  returnKeyType="done"
-                  onSubmitEditing={handlePasswordLogin}
-                />
-              </View>
+          {/* Password Field */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Password</Text>
+            <TextInput
+              ref={passwordRef}
+              style={styles.input}
+              placeholder="Enter your password"
+              placeholderTextColor={Colors.textTertiary}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="password"
+              returnKeyType="done"
+              onSubmitEditing={handlePasswordLogin}
+            />
+          </View>
 
-              {(error || routeError) && (
-                <View style={styles.errorBox}>
-                  <Text style={styles.errorText}>
-                    {error?.message ?? routeError ?? 'Sign-in failed. Please try again.'}
-                  </Text>
-                </View>
-              )}
-
-              <TouchableOpacity
-                style={[styles.primaryBtn, isLoading && styles.primaryBtnDisabled]}
-                onPress={handlePasswordLogin}
-                disabled={isLoading}
-                activeOpacity={0.8}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.primaryBtnText}>Sign In</Text>
-                )}
-              </TouchableOpacity>
-
-              <Link href="/(auth)/signup" asChild>
-                <TouchableOpacity style={styles.linkBtn}>
-                  <Text style={styles.linkText}>
-                    Don&apos;t have an account?{' '}
-                    <Text style={styles.linkTextBold}>Create one</Text>
-                  </Text>
-                </TouchableOpacity>
-              </Link>
-            </>
-          ) : (
-            <>
-              {otpSent && (
-                <View style={styles.fieldGroup}>
-                  <Text style={styles.fieldLabel}>6-Digit Code</Text>
-                  <TextInput
-                    ref={otpRef}
-                    style={[styles.input, styles.otpInput]}
-                    placeholder="• • • • • •"
-                    placeholderTextColor={Colors.textTertiary}
-                    value={otpCode}
-                    onChangeText={setOtpCode}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    returnKeyType="done"
-                    onSubmitEditing={handleVerifyOtp}
-                  />
-                </View>
-              )}
-
-              {(error || routeError) && (
-                <View style={styles.errorBox}>
-                  <Text style={styles.errorText}>
-                    {error?.message ?? routeError ?? 'Sign-in failed. Please try again.'}
-                  </Text>
-                </View>
-              )}
-
-              {!otpSent ? (
-                <TouchableOpacity
-                  style={[styles.primaryBtn, isLoading && styles.primaryBtnDisabled]}
-                  onPress={handleSendOtp}
-                  disabled={isLoading}
-                  activeOpacity={0.8}
-                >
-                  {isLoading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.primaryBtnText}>Send Magic Link</Text>
-                  )}
-                </TouchableOpacity>
-              ) : (
-                <>
-                  <TouchableOpacity
-                    style={[styles.primaryBtn, isLoading && styles.primaryBtnDisabled]}
-                    onPress={handleVerifyOtp}
-                    disabled={isLoading}
-                    activeOpacity={0.8}
-                  >
-                    {isLoading ? (
-                      <ActivityIndicator color="#fff" />
-                    ) : (
-                      <Text style={styles.primaryBtnText}>Verify & Sign In</Text>
-                    )}
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.linkBtn} onPress={() => setOtpSent(false)}>
-                    <Text style={styles.linkText}>
-                      Resend code?{' '}
-                      <Text style={styles.linkTextBold}>Try again</Text>
-                    </Text>
-                  </TouchableOpacity>
-                </>
-              )}
-
-              <Link href="/(auth)/signup" asChild>
-                <TouchableOpacity style={styles.linkBtn}>
-                  <Text style={styles.linkText}>
-                    New here?{' '}
-                    <Text style={styles.linkTextBold}>Create account</Text>
-                  </Text>
-                </TouchableOpacity>
-              </Link>
-            </>
+          {(error || routeError) && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>
+                {error?.message ?? routeError ?? 'Sign-in failed. Please try again.'}
+              </Text>
+            </View>
           )}
+
+          <TouchableOpacity
+            style={[styles.primaryBtn, isLoading && styles.primaryBtnDisabled]}
+            onPress={handlePasswordLogin}
+            disabled={isLoading}
+            activeOpacity={0.8}
+          >
+            {isLoading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryBtnText}>Sign In</Text>
+            )}
+          </TouchableOpacity>
+
+          <Link href="/(auth)/signup" asChild>
+            <TouchableOpacity style={styles.linkBtn}>
+              <Text style={styles.linkText}>
+                Don&apos;t have an account?{' '}
+                <Text style={styles.linkTextBold}>Create one</Text>
+              </Text>
+            </TouchableOpacity>
+          </Link>
         </View>
 
         <Text style={styles.legalText}>
@@ -337,36 +188,6 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginBottom: Spacing.xl,
   },
-  modeToggle: {
-    flexDirection: 'row',
-    backgroundColor: Colors.background,
-    borderRadius: Radii.md,
-    padding: 3,
-    marginBottom: Spacing.lg,
-  },
-  modeBtn: {
-    flex: 1,
-    paddingVertical: Spacing.sm,
-    alignItems: 'center',
-    borderRadius: 9,
-  },
-  modeBtnActive: {
-    backgroundColor: Colors.surface,
-    shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 1,
-    shadowRadius: 3,
-    elevation: 2,
-  },
-  modeBtnText: {
-    fontSize: Typography.sizes.sm,
-    fontWeight: Typography.weights.medium,
-    color: Colors.textSecondary,
-  },
-  modeBtnTextActive: {
-    color: Colors.cadetBlue,
-    fontWeight: Typography.weights.semiBold,
-  },
   fieldGroup: {
     marginBottom: Spacing.md,
   },
@@ -385,12 +206,6 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     borderWidth: 1,
     borderColor: Colors.cardBorder,
-  },
-  otpInput: {
-    letterSpacing: 8,
-    textAlign: 'center',
-    fontSize: Typography.sizes.lg,
-    fontWeight: Typography.weights.bold,
   },
   errorBox: {
     backgroundColor: Colors.emergencyRedLight,
